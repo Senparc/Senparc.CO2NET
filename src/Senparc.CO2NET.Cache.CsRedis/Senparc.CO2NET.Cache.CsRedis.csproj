@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net462;netstandard2.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0</TargetFrameworks>
     <Version>2.3.3</Version>
     <LangVersion>latest</LangVersion>
     <AssemblyName>Senparc.CO2NET.Cache.CsRedis</AssemblyName>
@@ -12,7 +12,7 @@
 			CO2NET open source project:
 			https://github.com/Senparc/Senparc.CO2NET
 		</Description>
-    <Copyright>Senparc Copyright © 2004~2024</Copyright>
+    <Copyright>Senparc Copyright © 2004~2026</Copyright>
     <PackageTags>Senparc.CO2NET,Cache,Redis,CO2NET,盛派</PackageTags>
     <Authors>Jeffrey Su</Authors>
     <Owners>Senparc</Owners>
@@ -50,10 +50,6 @@
     <DebugType>pdbonly</DebugType>
     <ErrorReport>prompt</ErrorReport>
     <CodeAnalysisRuleSet>MinimumRecommendedRules.ruleset</CodeAnalysisRuleSet>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net462|AnyCPU'">
-    <OutputPath>..\BuildOutPut\</OutputPath>
-    <DocumentationFile>..\BuildOutPut\net462\Senparc.CO2NET.Cache.CsRedis.xml</DocumentationFile>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|netstandard2.0|AnyCPU'">
     <OutputPath>..\BuildOutPut\</OutputPath>

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.1;net8.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.1;net10.0</TargetFrameworks>
     <Version>2.1.9-preview</Version>
     <LangVersion>latest</LangVersion>
     <AssemblyName>Senparc.CO2NET.WebApi</AssemblyName>
@@ -9,7 +9,7 @@
     <Description>
 			Senparc.CO2NET.WebApi dynamic API engine (Reflection.Emit). Not Native AOT compatible; use ASP.NET Minimal APIs/controllers for AOT hosts.
 		</Description>
-    <Copyright>Senparc Copyright © 2004~2024</Copyright>
+    <Copyright>Senparc Copyright © 2004~2026</Copyright>
     <PackageTags>WebApi,.NET Core,.NET Framework,Public,Base Library,CO2NET,盛派</PackageTags>
     <Authors>Senparc</Authors>
     <Owners>Senparc</Owners>
@@ -73,7 +73,7 @@
   <ItemGroup>
     <None Include="..\Senparc.CO2NET\icon.jpg" Pack="true" Visible="false" PackagePath="" />
   </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <PackageReference Include="Swashbuckle.AspNetCore.Annotations" Version="10.0.0" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.1'">
@@ -81,7 +81,7 @@
   </ItemGroup>
   <!--<PackageReference Include="System.Reflection.Emit" Version="4.7.0" />-->
   <ItemGroup Condition="'$(TargetFramework)' != 'netstandard2.1'">
-    <PackageReference Include="Microsoft.AspNetCore.App" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.Extensions.DependencyModel" Version="8.0.0" />
   </ItemGroup>
   <ItemGroup>
@@ -91,7 +91,7 @@
   <ItemGroup>
     <PackageReference Update="Microsoft.SourceLink.GitHub" Version="1.1.1" />
   </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0' ">
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0' ">
     <PackageReference Include="ModelContextProtocol" Version="0.2.0-preview.3" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="0.2.0-preview.3" />
   </ItemGroup>

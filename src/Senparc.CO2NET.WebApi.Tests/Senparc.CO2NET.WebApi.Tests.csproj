@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFramework>net8.0</TargetFramework>
+		<TargetFramework>net10.0</TargetFramework>
 		<Version>1.0.2</Version>
 		<PackageReleaseNotes>
 			[2026-07-21] v1.0.1 Dependency update from Senparc.CO2NET.WebApi to 2.1.7-preview.2
@@ -19,7 +19,7 @@
 		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
 		<PackageReference Include="Moq" Version="4.20.69" />
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.5" />
 		<PackageReference Include="Senparc.Weixin.MP" Version="16.25.1" />
 		<!--<PackageReference Include="Senparc.Weixin.Open" Version="4.10.0-beta1" />
 		<PackageReference Include="Senparc.Weixin.WxOpen" Version="3.12.0-beta1" />-->

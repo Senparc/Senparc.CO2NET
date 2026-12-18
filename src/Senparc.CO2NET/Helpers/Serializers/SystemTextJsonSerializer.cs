@@ -161,12 +161,10 @@ namespace Senparc.CO2NET.Helpers.Serializers
                 options.ReferenceHandler = ReferenceHandler.Preserve;
             }
 
-#if NET8_0_OR_GREATER
             if (string.Equals(missingMemberHandling, "Error", StringComparison.Ordinal))
             {
                 options.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
             }
-#endif
 
             if (GetPropertyValue(settings, "MaxDepth") is int maxDepth && maxDepth > 0)
             {
@@ -212,7 +210,6 @@ namespace Senparc.CO2NET.Helpers.Serializers
                 return JsonNamingPolicy.CamelCase;
             }
 
-#if NET8_0_OR_GREATER
             if (fullName.Contains("SnakeCase"))
             {
                 return JsonNamingPolicy.SnakeCaseLower;
@@ -222,8 +219,6 @@ namespace Senparc.CO2NET.Helpers.Serializers
             {
                 return JsonNamingPolicy.KebabCaseLower;
             }
-#endif
-
             return null;
         }
 

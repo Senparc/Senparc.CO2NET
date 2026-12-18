@@ -2,16 +2,18 @@
 
 Senparc.CO2NET 4.x 的 JSON 实现已切换到 `System.Text.Json`。本次 Native AOT 支持面向 .NET 8 及以上项目。
 
+> 注意：当前 `net10.0` Native AOT 验证程序发布时，旧缓存包装的类型解析触发 IL2026，尚未通过发布验证。下表的兼容级别不代表该验证已通过。
+
 ## 模块 AOT 兼容矩阵
 
 | 模块 | AOT 级别 | 说明 |
 |------|----------|------|
-| `Senparc.CO2NET` | **Ready** | `IsAotCompatible`（net8.0）；须使用 `JsonTypeInfo` 源生成重载；`autoScanExtensionCacheStrategies` 必须为 `false` |
+| `Senparc.CO2NET` | **Ready** | `IsAotCompatible`（net10.0）；须使用 `JsonTypeInfo` 源生成重载；`autoScanExtensionCacheStrategies` 必须为 `false` |
 | `Senparc.CO2NET.AspNet` | **Ready** | 透传核心注册；同样禁止 AutoScan |
-| `Senparc.CO2NET.APM` | **Ready** | 已含 net8.0；Windows `PerformanceCounter` 路径仅 net462 |
-| `Senparc.CO2NET.MagicObject` | **Conditional** | 含 net8.0；`MemberwiseClone`/属性还原仍依赖反射 |
+| `Senparc.CO2NET.APM` | **Ready** | 已含 net10.0；不再提供 net462 专用的 Windows `PerformanceCounter` 路径 |
+| `Senparc.CO2NET.MagicObject` | **Conditional** | 含 net10.0；`MemberwiseClone`/属性还原仍依赖反射 |
 | `Senparc.CO2NET.Cache.Redis` | **Conditional** | 已移除 BinaryFormatter；对象缓存默认反射 JSON，AOT 请用 `JsonTypeInfo` 重载 |
-| `Senparc.CO2NET.Cache.Redis.RedLock` | **Ready** | net8.0 + 分析器；无 JSON 反射主路径 |
+| `Senparc.CO2NET.Cache.Redis.RedLock` | **Ready** | net10.0 + 分析器；无 JSON 反射主路径 |
 | `Senparc.CO2NET.Cache.Dapr` | **Conditional** | 依赖 `Dapr.Client` 运行时泛型序列化，需自行验证上游 AOT |
 | `Senparc.CO2NET.Cache.CsRedis` | **No** | 上游 `CSRedisCore` 传递 Newtonsoft.Json |
 | `Senparc.CO2NET.Cache.Memcached` | **No** | 上游 `EnyimMemcachedCore` 传递 Newtonsoft.Json |
