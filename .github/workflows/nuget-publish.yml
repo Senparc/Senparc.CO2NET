@@ -42,6 +42,21 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Select .NET 10 SDK
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $globalJson = Join-Path $env:GITHUB_WORKSPACE 'global.json'
+          if (Test-Path -LiteralPath $globalJson) {
+            throw 'Cannot select the workflow SDK because global.json already exists.'
+          }
+          @{
+            sdk = @{
+              version = '10.0.100'
+              rollForward = 'latestFeature'
+            }
+          } | ConvertTo-Json | Set-Content -LiteralPath $globalJson -Encoding utf8
+
       - name: Verify .NET SDK
         shell: pwsh
         run: |
