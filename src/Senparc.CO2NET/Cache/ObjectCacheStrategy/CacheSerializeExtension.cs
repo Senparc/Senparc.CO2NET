@@ -14,7 +14,7 @@
     Modification Description: v4.1.0 Annotated reflection-based cache methods and strengthened JsonTypeInfo Native AOT guidance
 
     Modification Identifier: Senparc - 20261218
-    Modification Description: v4.2.1 Restored legacy cache wrapper reads, preserved direct JSON behavior, and added bounded polymorphic cache compatibility
+    Modification Description: v4.2.1 Restored legacy cache wrapper reads and compatibility with direct JSON and bounded polymorphic caches
 
 ----------------------------------------------------------------*/
 

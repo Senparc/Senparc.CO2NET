@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFrameworks>netstandard2.0;netstandard2.1;net10.0</TargetFrameworks>
-    <Version>4.2.1</Version>
+    <Version>5.0.0</Version>
     <LangVersion>10.0</LangVersion>
     <LangVersion Condition="'$(TargetFramework)' == 'net10.0'">12.0</LangVersion>
     <IsAotCompatible Condition="'$(TargetFramework)' == 'net10.0'">true</IsAotCompatible>
@@ -170,6 +170,9 @@
 		3. Documentation clarifies that AOT hosts must disable autoScan and register explicitly via extensionCacheStrategiesFunc.
 		4. Restore legacy cache wrapper reads while preserving direct JSON behavior and bounded polymorphic cache compatibility.
 		5. Restore exact Newtonsoft.Json settings overloads and JsonSetting inheritance required by existing compiled callers while retaining System.Text.Json serialization.
+		[2026-12-18] v5.0.0 Update target frameworks and .NET Standard compatibility
+		1、Replace the net8.0 target with net10.0, remove net462, and retain the .NET Standard targets.
+		2、Enable snake-case and kebab-case naming and unmapped member validation for .NET Standard consumers, including .NET 8 applications.
 </PackageReleaseNotes>
     <RepositoryUrl>https://github.com/Senparc/Senparc.CO2NET</RepositoryUrl>
     <Configurations>Debug;Release;Test</Configurations>

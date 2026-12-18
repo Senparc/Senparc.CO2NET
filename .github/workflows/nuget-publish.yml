@@ -1,0 +1,273 @@
+name: Build and publish NuGet packages
+
+on:
+  pull_request:
+    branches:
+      - master
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the generated packages to nuget.org
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  BUILD_CONFIGURATION: Release
+  SAMPLE_SOLUTION: Sample/Senparc.CO2NET.Sample-with-net10.sln
+  PACKAGE_DIRECTORY: ${{ github.workspace }}\artifacts\packages
+  NUGET_PUSH_SOURCE: https://api.nuget.org/v3/index.json
+
+jobs:
+  build:
+    name: Build and collect NuGet packages
+    runs-on: windows-latest
+    timeout-minutes: 60
+    concurrency:
+      group: nuget-package-build-${{ github.ref }}
+      cancel-in-progress: true
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Verify .NET SDK
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet --info
+          $sdkVersion = dotnet --version
+          if ($sdkVersion -notlike '10.*') {
+            throw "This workflow requires a .NET 10 SDK, but found $sdkVersion."
+          }
+
+      - name: Configure NuGet cache path
+        id: nuget-cache
+        shell: pwsh
+        run: |
+          "NUGET_PACKAGES=$env:USERPROFILE\.nuget\packages" >> $env:GITHUB_OUTPUT
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.nuget-cache.outputs.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Verify package project coverage
+        id: package-projects
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sourceRoot = $env:GITHUB_WORKSPACE
+          $packageProjects = @(
+            Get-ChildItem -Path (Join-Path $sourceRoot 'src') -Recurse -File -Filter '*.csproj' |
+              Where-Object {
+                Select-String -LiteralPath $_.FullName `
+                  -Pattern '<GeneratePackageOnBuild\b[^>]*>\s*true\s*</GeneratePackageOnBuild>' `
+                  -CaseSensitive:$false -Quiet
+              } |
+              Sort-Object FullName
+          )
+
+          if ($packageProjects.Count -eq 0) {
+            throw 'No project with GeneratePackageOnBuild=true was found under src.'
+          }
+
+          $solutionPath = Join-Path $sourceRoot $env:SAMPLE_SOLUTION
+          if (-not (Test-Path -LiteralPath $solutionPath)) {
+            throw "Sample solution was not found: $env:SAMPLE_SOLUTION"
+          }
+
+          $solutionDirectory = Split-Path -Parent $solutionPath
+          $solutionProjects = @{}
+          foreach ($line in @(dotnet sln $solutionPath list)) {
+            $candidate = ([string]$line).Trim()
+            if ($candidate.EndsWith('.csproj', [System.StringComparison]::OrdinalIgnoreCase)) {
+              $fullPath = [System.IO.Path]::GetFullPath((Join-Path $solutionDirectory $candidate))
+              $solutionProjects[$fullPath] = $true
+            }
+          }
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Unable to enumerate projects in the sample solution.'
+          }
+
+          $missing = @($packageProjects | Where-Object { -not $solutionProjects.ContainsKey($_.FullName) })
+          if ($missing.Count -gt 0) {
+            $missing | ForEach-Object {
+              Write-Error "Sample solution is missing package project: $($_.FullName.Substring($sourceRoot.Length + 1))"
+            }
+            throw 'Package project coverage validation failed.'
+          }
+
+          "EXPECTED_PACKAGE_COUNT=$($packageProjects.Count)" >> $env:GITHUB_OUTPUT
+
+      - name: Restore sample solution
+        run: dotnet restore $env:SAMPLE_SOLUTION
+
+      - name: Build sample and pack all NuGet projects
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path $env:PACKAGE_DIRECTORY | Out-Null
+          dotnet build $env:SAMPLE_SOLUTION `
+            --configuration $env:BUILD_CONFIGURATION `
+            --no-restore `
+            --property:ContinuousIntegrationBuild=true `
+            --property:PackageOutputPath="$env:PACKAGE_DIRECTORY"
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+      - name: Publish and run Native AOT smoke test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $project = Join-Path $env:GITHUB_WORKSPACE 'src/Senparc.CO2NET.AotSmokeTest/Senparc.CO2NET.AotSmokeTest.csproj'
+          $publishDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts\aot-smoke'
+          dotnet publish $project `
+            --configuration $env:BUILD_CONFIGURATION `
+            --runtime win-x64 `
+            --self-contained true `
+            --output $publishDir `
+            /p:PublishAot=true
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+          $executable = Join-Path $publishDir 'Senparc.CO2NET.AotSmokeTest.exe'
+          if (-not (Test-Path -LiteralPath $executable)) {
+            throw "AOT smoke executable was not found: $executable"
+          }
+          & $executable
+          if ($LASTEXITCODE -ne 0) {
+            throw "Native AOT smoke test exited with code $LASTEXITCODE."
+          }
+
+      - name: Validate generated NuGet packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packages = @(
+            Get-ChildItem -LiteralPath $env:PACKAGE_DIRECTORY -File -Filter '*.nupkg' |
+              Where-Object { $_.Name -notlike '*.symbols.nupkg' } |
+              Sort-Object Name
+          )
+
+          $expectedCount = [int]'${{ steps.package-projects.outputs.EXPECTED_PACKAGE_COUNT }}'
+          if ($packages.Count -ne $expectedCount) {
+            throw "Expected $expectedCount primary packages but found $($packages.Count)."
+          }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          foreach ($package in $packages) {
+            $archive = [System.IO.Compression.ZipFile]::OpenRead($package.FullName)
+            try {
+              $entry = $archive.Entries | Where-Object { $_.FullName -match '(?i)\.nuspec$' } | Select-Object -First 1
+              if (-not $entry) {
+                throw "No .nuspec was found in $($package.Name)."
+              }
+              $reader = New-Object System.IO.StreamReader($entry.Open())
+              try { [xml]$nuspec = $reader.ReadToEnd() } finally { $reader.Dispose() }
+              $namespace = New-Object System.Xml.XmlNamespaceManager($nuspec.NameTable)
+              $namespace.AddNamespace('n', $nuspec.DocumentElement.NamespaceURI)
+              $metadata = if ([string]::IsNullOrEmpty($nuspec.DocumentElement.NamespaceURI)) {
+                $nuspec.SelectSingleNode('/package/metadata')
+              } else {
+                $nuspec.SelectSingleNode('/n:package/n:metadata', $namespace)
+              }
+              if (-not $metadata) {
+                throw "No package metadata was found in $($package.Name)."
+              }
+              $packageId = [string]$metadata.id
+              if (-not $packageId.StartsWith('Senparc.CO2NET', [System.StringComparison]::Ordinal)) {
+                throw "Unexpected package id '$packageId' in $($package.Name)."
+              }
+            } finally {
+              $archive.Dispose()
+            }
+
+            $symbolPath = [System.IO.Path]::ChangeExtension($package.FullName, '.snupkg')
+            if (-not (Test-Path -LiteralPath $symbolPath)) {
+              throw "Missing symbol package for $($package.Name)."
+            }
+          }
+
+          "Validated $($packages.Count) NuGet package(s)." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          $packages | ForEach-Object { $_.Name } | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+      - name: Upload NuGet packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages-${{ github.run_id }}
+          path: artifacts/packages/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish packages to nuget.org
+    needs: build
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.publish == true) ||
+      (github.event_name == 'push' &&
+       github.ref == 'refs/heads/master')
+    runs-on: windows-latest
+    timeout-minutes: 90
+    environment: nuget-publish
+    concurrency:
+      group: nuget-production
+      cancel-in-progress: false
+
+    steps:
+      - name: Download NuGet packages
+        uses: actions/download-artifact@v4
+        with:
+          name: nuget-packages-${{ github.run_id }}
+          path: artifacts/packages
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Push packages to nuget.org
+        shell: pwsh
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) {
+            throw 'Missing NUGET_API_KEY repository or environment secret.'
+          }
+
+          $packages = @(Get-ChildItem -LiteralPath $env:PACKAGE_DIRECTORY -File -Filter '*.nupkg' | Sort-Object Name)
+          if ($packages.Count -eq 0) {
+            throw "No packages were found in $env:PACKAGE_DIRECTORY."
+          }
+
+          foreach ($package in $packages) {
+            Write-Host "Publishing $($package.Name)"
+            dotnet nuget push $package.FullName `
+              --source $env:NUGET_PUSH_SOURCE `
+              --api-key $env:NUGET_API_KEY `
+              --skip-duplicate `
+              --timeout 3600
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to publish $($package.Name)."
+            }
+          }
+
+          "Published or verified $($packages.Count) package(s) against nuget.org." |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append

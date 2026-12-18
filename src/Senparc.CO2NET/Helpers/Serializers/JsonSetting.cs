@@ -33,6 +33,9 @@ Detail: https://github.com/Senparc/Senparc.CO2NET/blob/master/LICENSE
     Modification Identifier: Senparc - 20260722
     Modification Description: v4.1.0 Extended Newtonsoft attributes, public fields, private members, and System.Type AOT compatibility
 
+    Modification Identifier: Senparc - 20261218
+    Modification Description: v4.2.1 Restored the Newtonsoft.Json base class for compatibility with compiled callers
+
 ----------------------------------------------------------------*/
 
 using System;

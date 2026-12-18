@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <Version>1.2.0</Version>
+    <Version>2.0.0</Version>
     <PackageReleaseNotes>
       [2026-07-21] v1.0.0 Add System.Text.Json Native AOT smoke verification
       1. Verify JsonTypeInfo source-generation paths for ToJson, GetObject, and cache serialization.
@@ -11,6 +11,9 @@
       1. Cover System.Type registration conversion, JSON DOM, cache, and source-generated GET/POST request paths.
       2. Treat IL2026 and IL3050 as errors and verify osx-arm64 native binary execution.
       [2026-07-26] v1.2.0 Include in solution and CI; align with Senparc.CO2NET 4.2.0 IsAotCompatible core library
+      [2026-12-18] v2.0.0 Update the Native AOT verification target and dependency
+      1、Upgrade the verification target to net10.0; legacy cache type resolution still causes an IL2026 publish error.
+      2、Dependency update from Senparc.CO2NET to 5.0.0
     </PackageReleaseNotes>
     <PublishAot>true</PublishAot>
     <SelfContained>true</SelfContained>

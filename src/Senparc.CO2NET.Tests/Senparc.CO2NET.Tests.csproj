@@ -2,7 +2,7 @@
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
-		<Version>1.1.0</Version>
+		<Version>2.0.0</Version>
 		<PackageReleaseNotes>
 			[2026-07-21] v1.0.1 Enhance System.Text.Json compatibility verification
 			1. Cover backward-compatible behavior for ToJson, GetObject, JsonSetting, dynamic objects, and System.Type.
@@ -10,6 +10,10 @@
 			[2026-07-22] v1.1.0 Establish bidirectional Newtonsoft and System.Text.Json compatibility verification
 			1. Cover legacy settings, attributes, private members, public fields, dynamic dates, and cross-read of old and new cache data.
 			2. Upgrade .NET 8 test runner and pin Newtonsoft as a PrivateAssets test-only dependency.
+			[2026-12-18] v2.0.0 Expand JSON and cache compatibility tests
+			1、Verify legacy cache wrappers, direct JSON, polymorphic caches, and Newtonsoft.Json settings overloads.
+			2、Upgrade the test target to net10.0 and retain .NET 8 compatibility tests against .NET Standard assets.
+			3、Dependency update from Senparc.CO2NET to 5.0.0
 		</PackageReleaseNotes>
 
 		<IsPackable>false</IsPackable>

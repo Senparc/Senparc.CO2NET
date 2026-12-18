@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFrameworks>netstandard2.1;net10.0</TargetFrameworks>
-    <Version>2.1.9-preview</Version>
+    <Version>3.0.0</Version>
     <LangVersion>latest</LangVersion>
     <AssemblyName>Senparc.CO2NET.WebApi</AssemblyName>
     <RootNamespace>Senparc.CO2NET.WebApi</RootNamespace>
@@ -55,6 +55,9 @@
 			[2026-07-21] v2.1.7-preview.2 Dependency update from Senparc.CO2NET to 4.0.0
 			[2026-07-22] v2.1.8-preview.3 Dependency update from Senparc.CO2NET to 4.1.0
 			[2026-07-26] v2.1.9-preview Document Non-AOT (Reflection.Emit / assembly scan); Dependency update from Senparc.CO2NET to 4.2.0
+			[2026-12-18] v3.0.0 Update WebApi target frameworks
+			1、Replace net8.0 with net10.0, retain netstandard2.1, and use an ASP.NET Core framework reference.
+			2、Dependency update from Senparc.CO2NET to 5.0.0 and Senparc.CO2NET.AspNet to 3.0.0
 </PackageReleaseNotes>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">

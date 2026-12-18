@@ -13,6 +13,9 @@
     Modification Identifier: Senparc - 20260722
     Modification Description: v4.1.0 Extended legacy settings mapping and dynamic date compatibility behavior
 
+    Modification Identifier: Senparc - 20261218
+    Modification Description: v5.0.0 Enabled snake-case and kebab-case naming and unmapped member validation for .NET Standard targets
+
 ----------------------------------------------------------------*/
 
 using System;
