@@ -54,15 +54,54 @@ namespace Senparc.CO2NET.Tests.Helpers.Serializers
         }
 
         [TestMethod]
-        public void CoreAssemblyDoesNotReferenceNewtonsoftJson()
+        public void LegacyNewtonsoftClrApiSurfaceRemainsBinaryCompatible()
         {
             var references = typeof(ObjectExtensions).Assembly.GetReferencedAssemblies();
 
-            Assert.IsFalse(references.Any(reference => reference.Name == "Newtonsoft.Json"));
+            Assert.IsTrue(references.Any(reference => reference.Name == "Newtonsoft.Json"));
+            Assert.IsNotNull(typeof(ObjectExtensions).GetMethod(
+                nameof(ObjectExtensions.ToJson),
+                new[] { typeof(object), typeof(bool), typeof(Newtonsoft.Json.JsonSerializerSettings) }));
+            Assert.IsNotNull(typeof(SerializerHelper).GetMethods().Single(method =>
+                method.Name == nameof(SerializerHelper.GetObject) &&
+                method.IsGenericMethodDefinition &&
+                method.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual(
+                    new[] { typeof(string), typeof(Newtonsoft.Json.JsonSerializerSettings) })));
+            Assert.IsNotNull(typeof(SerializerHelper).GetMethods().Single(method =>
+                method.Name == nameof(SerializerHelper.GetObject) &&
+                !method.IsGenericMethod &&
+                method.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual(
+                    new[] { typeof(string), typeof(Newtonsoft.Json.JsonSerializerSettings) })));
+            Assert.IsNotNull(typeof(SerializerHelper).GetMethods().Single(method =>
+                method.Name == nameof(SerializerHelper.GetObject) &&
+                !method.IsGenericMethod &&
+                method.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual(
+                    new[] { typeof(string), typeof(Type), typeof(Newtonsoft.Json.JsonSerializerSettings) })));
+            Assert.AreEqual(typeof(Newtonsoft.Json.JsonSerializerSettings), typeof(JsonSetting).BaseType);
         }
 
         [TestMethod]
-        public void LegacyNewtonsoftSettingsObjectIsAdaptedWithoutCoreDependency()
+        public void LegacyNewtonsoftClrOverloadsRetainSystemTextJsonBehavior()
+        {
+            var settings = new Newtonsoft.Json.JsonSerializerSettings
+            {
+                NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore
+            };
+            var payload = new CompatibilityPayload { Id = 1, Name = null };
+
+            var json = ObjectExtensions.ToJson(payload, false, settings);
+            var typedResult = SerializerHelper.GetObject<CompatibilityPayload>(json, settings);
+            var runtimeResult = SerializerHelper.GetObject(json, settings);
+            var explicitTypeResult = SerializerHelper.GetObject(json, typeof(CompatibilityPayload), settings);
+
+            Assert.AreEqual("{\"Id\":1}", json);
+            Assert.AreEqual(1, typedResult.Id);
+            Assert.IsInstanceOfType(runtimeResult, typeof(IDictionary<string, object>));
+            Assert.IsInstanceOfType(explicitTypeResult, typeof(CompatibilityPayload));
+        }
+
+        [TestMethod]
+        public void LegacyNewtonsoftSettingsObjectIsAdaptedWithSystemTextJsonBehavior()
         {
             var settings = new Newtonsoft.Json.JsonSerializerSettings
             {

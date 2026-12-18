@@ -52,9 +52,9 @@ namespace Senparc.CO2NET.Helpers.Serializers
 {
     /// <summary>
     /// Senparc JSON output settings. The type name and constructors are retained for compatibility;
-    /// serialization is implemented by <see cref="System.Text.Json"/>.
+    /// the historical Newtonsoft.Json settings inheritance is retained while serialization is implemented by <see cref="System.Text.Json"/>.
     /// </summary>
-    public class JsonSetting
+    public class JsonSetting : Newtonsoft.Json.JsonSerializerSettings
     {
         /// <summary>
         /// Whether null properties should be omitted.
@@ -159,7 +159,8 @@ namespace Senparc.CO2NET.Helpers.Serializers
 
     /// <summary>
     /// System.Text.Json contract resolver that preserves Senparc's historical filtering behavior
-    /// and recognizes Newtonsoft attributes on existing DTOs without taking a Newtonsoft dependency.
+    /// and recognizes Newtonsoft attributes on existing DTOs without coupling its contract logic
+    /// to Newtonsoft runtime behavior.
     /// </summary>
     public class JsonContractResolver : IJsonTypeInfoResolver
     {

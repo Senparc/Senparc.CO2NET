@@ -57,8 +57,12 @@ Detail: https://github.com/Senparc/Senparc.CO2NET/blob/master/LICENSE
     Modification Identifier: Senparc - 20260722
     Modification Description: v4.1.0 Added Native AOT diagnostics for reflection-based ToJson paths while preserving existing call patterns
 
+    Modification Identifier: Senparc - 20261218
+    Modification Description: v4.2.1 Restored the exact Newtonsoft.Json JsonSerializerSettings overload for binary compatibility while retaining System.Text.Json serialization
+
 ----------------------------------------------------------------*/
 
+using Newtonsoft.Json;
 using Senparc.CO2NET.Helpers.Serializers;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -85,6 +89,23 @@ namespace Senparc.CO2NET.Extensions
         [RequiresUnreferencedCode("Runtime JSON metadata may be removed by trimming. Use the JsonTypeInfo overload for Native AOT.")]
 #endif
         public static string ToJson(this object data, bool indented = false, object jsonSerializerSettings = null)
+        {
+            return SystemTextJsonSerializer.Serialize(data, indented, jsonSerializerSettings);
+        }
+
+        /// <summary>
+        /// Legacy CLR-compatible overload that accepts Newtonsoft.Json settings.
+        /// Serialization remains implemented by System.Text.Json.
+        /// </summary>
+        /// <param name="data">Data</param>
+        /// <param name="indented">Whether to use indented format</param>
+        /// <param name="jsonSerializerSettings">Legacy Newtonsoft.Json serialization settings.</param>
+        /// <returns></returns>
+#if NET8_0_OR_GREATER
+        [RequiresDynamicCode("Runtime JSON metadata may require dynamic code. Use the JsonTypeInfo overload for Native AOT.")]
+        [RequiresUnreferencedCode("Runtime JSON metadata may be removed by trimming. Use the JsonTypeInfo overload for Native AOT.")]
+#endif
+        public static string ToJson(object data, bool indented, JsonSerializerSettings jsonSerializerSettings)
         {
             return SystemTextJsonSerializer.Serialize(data, indented, jsonSerializerSettings);
         }

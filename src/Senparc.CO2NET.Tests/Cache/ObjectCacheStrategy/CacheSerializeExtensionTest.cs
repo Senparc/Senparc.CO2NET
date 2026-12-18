@@ -5,6 +5,7 @@ using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.Linq.Expressions;
+using System.Text.Json.Serialization;
 using System.Threading;
 
 namespace Senparc.CO2NET.Tests.Cache
@@ -18,6 +19,93 @@ namespace Senparc.CO2NET.Tests.Cache
             public long Star { get; set; }
             public DateTime AddTime { get; set; }
             public Type Type { get; set; }
+        }
+
+        [TestMethod]
+        public void CacheSerialization_ReadsLegacyWrapperAndDirectJson()
+        {
+            var payload = new TestClass
+            {
+                ID = Guid.NewGuid().ToString(),
+                Star = 3314,
+                AddTime = new DateTime(2026, 12, 18, 2, 58, 51, DateTimeKind.Utc)
+            };
+
+            var legacyJson = Newtonsoft.Json.JsonConvert.SerializeObject(new
+            {
+                Type = typeof(TestClass),
+                Object = payload
+            });
+
+            var fromLegacy = legacyJson.DeserializeFromCache<TestClass>();
+            var fromLegacyWithType = (TestClass)legacyJson.DeserializeFromCache(typeof(TestClass));
+            var fromLegacyUntyped = (IDictionary<string, object>)legacyJson.DeserializeFromCache();
+            Assert.AreEqual(payload.ID, fromLegacy.ID);
+            Assert.AreEqual(payload.Star, fromLegacyWithType.Star);
+            Assert.AreEqual(payload.ID, fromLegacyUntyped["ID"]);
+
+            var directJson = payload.SerializeToCache();
+            Assert.IsFalse(directJson.Contains("\"Object\""));
+            var fromDirect = directJson.DeserializeFromCache<TestClass>();
+            Assert.AreEqual(payload.ID, fromDirect.ID);
+            Assert.AreEqual(payload.AddTime, fromDirect.AddTime);
+        }
+
+        [TestMethod]
+        public void CacheSerialization_RoundTripsNullAndReadsLegacyNullWrapper()
+        {
+            var directJson = CacheSerializeExtension.SerializeToCache<TestClass>(null);
+            Assert.AreEqual("null", directJson);
+            Assert.IsNull(directJson.DeserializeFromCache<TestClass>());
+            Assert.IsNull(directJson.DeserializeFromCache());
+
+            var legacyJson = Newtonsoft.Json.JsonConvert.SerializeObject(new
+            {
+                Type = typeof(object),
+                Object = (TestClass)null
+            });
+
+            Assert.IsNull(legacyJson.DeserializeFromCache<TestClass>());
+            Assert.IsNull(legacyJson.DeserializeFromCache(typeof(TestClass)));
+            Assert.IsNull(legacyJson.DeserializeFromCache());
+        }
+
+        [TestMethod]
+        public void CacheSerialization_ReadsLegacyDerivedObjectThroughExpectedBaseType()
+        {
+            var payload = new DerivedCacheValue
+            {
+                ID = "derived",
+                Detail = "safe"
+            };
+            var legacyJson = Newtonsoft.Json.JsonConvert.SerializeObject(new
+            {
+                Type = typeof(DerivedCacheValue),
+                Object = payload
+            });
+
+            var result = legacyJson.DeserializeFromCache<BaseCacheValue>();
+
+            Assert.IsInstanceOfType(result, typeof(DerivedCacheValue));
+            Assert.AreEqual(payload.Detail, ((DerivedCacheValue)result).Detail);
+        }
+
+        [TestMethod]
+        public void CacheSerialization_UsesCallerRegisteredPolymorphismMetadata()
+        {
+            BaseCacheValue payload = new DerivedCacheValue
+            {
+                ID = "derived",
+                Detail = "source-generated"
+            };
+
+            var json = CacheSerializeExtension.SerializeToCache(
+                payload,
+                CachePolymorphismJsonContext.Default.BaseCacheValue);
+            var result = json.DeserializeFromCache(CachePolymorphismJsonContext.Default.BaseCacheValue);
+
+            Assert.IsInstanceOfType(result, typeof(DerivedCacheValue));
+            Assert.AreEqual("source-generated", ((DerivedCacheValue)result).Detail);
         }
 
         [TestMethod]
@@ -205,5 +293,22 @@ namespace Senparc.CO2NET.Tests.Cache
             dt2 = SystemTime.Now.DateTime;
             Console.WriteLine($"System.Text.Json serialization (Lambda) {count} times, time: {(dt2 - dt1).TotalMilliseconds}ms");
         }
+
+        [JsonPolymorphic(TypeDiscriminatorPropertyName = "$kind")]
+        [JsonDerivedType(typeof(DerivedCacheValue), "derived")]
+        public class BaseCacheValue
+        {
+            public string ID { get; set; }
+        }
+
+        public class DerivedCacheValue : BaseCacheValue
+        {
+            public string Detail { get; set; }
+        }
+    }
+
+    [JsonSerializable(typeof(CacheSerializeExtensionTest.BaseCacheValue))]
+    internal sealed partial class CachePolymorphismJsonContext : JsonSerializerContext
+    {
     }
 }
