@@ -40,7 +40,9 @@ jobs:
       - name: Set up .NET SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       - name: Select .NET 10 SDK
         shell: pwsh
@@ -144,6 +146,22 @@ jobs:
             --property:PackageOutputPath="$env:PACKAGE_DIRECTORY"
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
+          }
+
+      - name: Run compatibility tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $projects = @(
+            'src/Senparc.CO2NET.Tests/Senparc.CO2NET.Tests.net8.csproj',
+            'src/Senparc.CO2NET.Tests/Senparc.CO2NET.Tests.csproj'
+          )
+          foreach ($project in $projects) {
+            dotnet test $project --configuration $env:BUILD_CONFIGURATION `
+              --filter 'FullyQualifiedName~CacheSerializeExtensionTest.CacheSerialization_|FullyQualifiedName~SystemTextJsonCompatibilityTests'
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
           }
 
       - name: Publish and run Native AOT smoke test

@@ -520,6 +520,12 @@ namespace Senparc.CO2NET.Helpers.Serializers
             };
 
             options.Converters.Add(new SystemTypeJsonConverter());
+#if !NET10_0_OR_GREATER
+            if (jsonSetting != null)
+            {
+                SystemTextJsonSerializer.ApplyLegacyNewtonsoftOptions(jsonSetting, options);
+            }
+#endif
             return options;
         }
     }
