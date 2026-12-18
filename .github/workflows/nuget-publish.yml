@@ -174,8 +174,7 @@ jobs:
             --configuration $env:BUILD_CONFIGURATION `
             --runtime win-x64 `
             --self-contained true `
-            --output $publishDir `
-            /p:PublishAot=true
+            --output $publishDir
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
