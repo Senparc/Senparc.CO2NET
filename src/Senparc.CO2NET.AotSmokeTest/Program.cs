@@ -34,6 +34,8 @@ var fromJson = SerializerHelper.GetObject(typeInfo, json);
 var helperJson = SerializerHelper.GetJsonString(typeInfo, payload);
 var cacheJson = payload.SerializeToCache(typeInfo);
 var fromCache = cacheJson.DeserializeFromCache(typeInfo);
+var legacyCache = $"{{\"Type\":\"{typeof(AotDerivedPayload).FullName}, {typeof(AotDerivedPayload).Assembly.GetName().Name}\",\"Object\":{{\"Name\":\"legacy\",\"Detail\":\"derived\"}}}}";
+var fromLegacyCache = legacyCache.DeserializeFromCache(AotJsonContext.Default.AotBasePayload);
 var jsonNode = json.GetJsonNode();
 
 var typePayload = new AotTypePayload(typeof(AotPayload));
@@ -54,6 +56,7 @@ var fromPost = await Post.PostGetJsonAsync(
 
 if (fromJson != payload ||
     fromCache != payload ||
+    fromLegacyCache is not AotDerivedPayload { Name: "legacy", Detail: "derived" } ||
     fromGet != payload ||
     fromPost != payload ||
     helperJson != json ||
@@ -76,9 +79,22 @@ static ServiceProvider CreateHttpServices(string json)
 
 internal sealed record AotPayload(int Issue, string Mode);
 
+[JsonPolymorphic]
+[JsonDerivedType(typeof(AotDerivedPayload), "derived")]
+internal class AotBasePayload
+{
+    public string Name { get; set; } = string.Empty;
+}
+
+internal sealed class AotDerivedPayload : AotBasePayload
+{
+    public string Detail { get; set; } = string.Empty;
+}
+
 [JsonSourceGenerationOptions(Converters = new[] { typeof(SystemTypeJsonConverter) })]
 [JsonSerializable(typeof(AotPayload))]
 [JsonSerializable(typeof(AotTypePayload))]
+[JsonSerializable(typeof(AotBasePayload))]
 internal sealed partial class AotJsonContext : JsonSerializerContext
 {
 }

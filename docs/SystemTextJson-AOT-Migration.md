@@ -30,7 +30,7 @@ Senparc.CO2NET 4.x/5.x 的 JSON 实现已切换到 `System.Text.Json`。本次 N
 - 旧 `JsonSerializerSettings` 对象仍可传给原参数位置；常用的 null/default 忽略、命名策略、枚举、深度、缺少成员、循环和引用保留设置会转换为 `JsonSerializerOptions`。
 - 兼容常用 Newtonsoft `JsonIgnore`、`JsonProperty`、`JsonRequired`、`JsonExtensionData`、`JsonObject(MemberSerialization.OptIn)` 和无参 `JsonConstructor` 标记。
 - 旧 Newtonsoft 缓存 JSON 与新 System.Text.Json JSON 已覆盖双向读取测试，包括公开字段、日期和 `System.Type`。
-- 缓存读取采用双读兼容：`DeserializeFromCache` 可读取旧 `CacheWrapper` 包装 JSON 和新的直接 JSON；无目标类型时不会根据不受信任的 CLR 类型名任意激活多态类型，任意多态缓存应使用 `JsonPolymorphic`/`JsonDerivedType` 或源生成 `JsonTypeInfo`。
+- 缓存读取采用双读兼容：`DeserializeFromCache` 可读取旧 `CacheWrapper` 包装 JSON 和新的直接 JSON；源生成重载只接受目标类型或调用方元数据中注册的派生类型。无目标类型时不会根据不受信任的 CLR 类型名任意激活多态类型，任意多态缓存应使用 `JsonPolymorphic`/`JsonDerivedType` 或源生成 `JsonTypeInfo`。
 - 为保持既有已编译调用方的 CLR 元数据，netstandard 资产保留 `ObjectExtensions.ToJson(object, bool, Newtonsoft.Json.JsonSerializerSettings)`、`SerializerHelper.GetObject` 的对应 Newtonsoft settings 重载，以及 `JsonSetting` 的历史基类；这些兼容入口仍转入 System.Text.Json，不能恢复任意 Newtonsoft CLR 签名或行为。
 
 除上述明确保留的兼容入口外，纯 `System.Text.Json` 的 net10.0 资产无法继续公开其他以 Newtonsoft 类型为参数或基类的相同 CLR 元数据。因此，直接替换为 net10.0 资产的旧 net10 二进制若依赖未保留的签名，仍需要重新编译；netstandard2.0/2.1 资产继续保留本次列出的旧签名。

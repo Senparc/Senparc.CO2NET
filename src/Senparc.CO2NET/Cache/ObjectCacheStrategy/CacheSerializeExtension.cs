@@ -170,8 +170,31 @@ namespace Senparc.CO2NET.Cache
                 throw new ArgumentNullException(nameof(jsonTypeInfo));
             }
 
-            // Native AOT uses the direct JSON format and caller-provided metadata.
-            // Legacy wrapper compatibility remains on the reflection-based overloads.
+            if (TryReadLegacyWrapper(value, out var typeName, out var objectJson))
+            {
+                if (string.Equals(objectJson, "null", StringComparison.Ordinal) && IsObjectTypeName(typeName))
+                {
+                    return default;
+                }
+
+                if (MatchesTypeName(typeName, jsonTypeInfo.Type))
+                {
+                    return SystemTextJsonSerializer.Deserialize(objectJson, jsonTypeInfo);
+                }
+
+                if (jsonTypeInfo.PolymorphismOptions != null)
+                {
+                    foreach (var derivedType in jsonTypeInfo.PolymorphismOptions.DerivedTypes)
+                    {
+                        if (MatchesTypeName(typeName, derivedType.DerivedType))
+                        {
+                            var derivedInfo = jsonTypeInfo.Options.GetTypeInfo(derivedType.DerivedType);
+                            return (T)SystemTextJsonSerializer.Deserialize(objectJson, derivedInfo);
+                        }
+                    }
+                }
+            }
+
             return SystemTextJsonSerializer.Deserialize(value, jsonTypeInfo);
         }
 
@@ -181,7 +204,15 @@ namespace Senparc.CO2NET.Cache
         private static bool TryDeserializeLegacyWrapper<T>(string value, out T result)
         {
             result = default;
-            if (!TryReadLegacyWrapper(value, typeof(T), out var typeName, out var objectJson))
+            if (!TryReadLegacyWrapper(value, out var typeName, out var objectJson))
+            {
+                return false;
+            }
+
+            var storedType = ResolveLoadedType(typeName);
+            if (storedType == null || (typeof(T) != typeof(object) &&
+                !typeof(T).IsAssignableFrom(storedType) &&
+                !(IsObjectTypeName(typeName) && string.Equals(objectJson, "null", StringComparison.Ordinal))))
             {
                 return false;
             }
@@ -198,7 +229,6 @@ namespace Senparc.CO2NET.Cache
                 return true;
             }
 
-            var storedType = ResolveLoadedType(typeName);
             if (storedType != null && typeof(T).IsAssignableFrom(storedType))
             {
                 result = (T)SystemTextJsonSerializer.Deserialize(objectJson, storedType);
@@ -217,7 +247,15 @@ namespace Senparc.CO2NET.Cache
         private static bool TryDeserializeLegacyWrapper(string value, Type targetType, out object result)
         {
             result = null;
-            if (!TryReadLegacyWrapper(value, targetType, out var typeName, out var objectJson))
+            if (!TryReadLegacyWrapper(value, out var typeName, out var objectJson))
+            {
+                return false;
+            }
+
+            var storedType = ResolveLoadedType(typeName);
+            if (storedType == null || (targetType != null && targetType != typeof(object) &&
+                !targetType.IsAssignableFrom(storedType) &&
+                !(IsObjectTypeName(typeName) && string.Equals(objectJson, "null", StringComparison.Ordinal))))
             {
                 return false;
             }
@@ -236,7 +274,6 @@ namespace Senparc.CO2NET.Cache
                 return true;
             }
 
-            var storedType = ResolveLoadedType(typeName);
             if (storedType != null && targetType.IsAssignableFrom(storedType))
             {
                 result = SystemTextJsonSerializer.Deserialize(objectJson, storedType);
@@ -252,7 +289,7 @@ namespace Senparc.CO2NET.Cache
             return false;
         }
 
-        private static bool TryReadLegacyWrapper(string value, Type targetType, out string typeName, out string objectJson)
+        private static bool TryReadLegacyWrapper(string value, out string typeName, out string objectJson)
         {
             typeName = null;
             objectJson = null;
@@ -282,40 +319,28 @@ namespace Senparc.CO2NET.Cache
                 if (root.ValueKind != JsonValueKind.Object ||
                     !root.TryGetProperty("Type", out var typeProperty) ||
                     typeProperty.ValueKind != JsonValueKind.String ||
-                    !root.TryGetProperty("Object", out var objectProperty) ||
-                    HasDirectJsonMembers(targetType))
+                    !root.TryGetProperty("Object", out var objectProperty))
+                {
+                    return false;
+                }
+
+                var memberCount = 0;
+                foreach (var property in root.EnumerateObject())
+                {
+                    if ((property.Name != "Type" && property.Name != "Object") || ++memberCount > 2)
+                    {
+                        return false;
+                    }
+                }
+                if (memberCount != 2)
                 {
                     return false;
                 }
 
                 typeName = typeProperty.GetString();
                 objectJson = objectProperty.GetRawText();
-                if (string.IsNullOrWhiteSpace(typeName))
-                {
-                    return false;
-                }
-
-                // A null legacy wrapper stores System.Object as its type. This is
-                // the one wrapper shape that can be identified without activating a
-                // type from cache data.
-                return targetType == null ||
-                       targetType == typeof(object) ||
-                       IsObjectTypeName(typeName) ||
-                       ResolveLoadedType(typeName) != null;
+                return !string.IsNullOrWhiteSpace(typeName);
             }
-        }
-
-        private static bool HasDirectJsonMembers(Type targetType)
-        {
-            if (targetType == null || targetType == typeof(object))
-            {
-                return false;
-            }
-
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public;
-            return targetType.GetProperty("Type", flags) != null &&
-                   (targetType.GetProperty("Object", flags) != null ||
-                    targetType.GetField("Object", flags) != null);
         }
 
         private static bool IsObjectTypeName(string typeName)

@@ -109,6 +109,50 @@ namespace Senparc.CO2NET.Tests.Cache
         }
 
         [TestMethod]
+        public void CacheSerialization_ReadsLegacyWrapperUsingRegisteredMetadata()
+        {
+            var legacyJson = Newtonsoft.Json.JsonConvert.SerializeObject(new
+            {
+                Type = typeof(DerivedCacheValue),
+                Object = new DerivedCacheValue { ID = "derived", Detail = "legacy" }
+            });
+
+            var result = legacyJson.DeserializeFromCache(CachePolymorphismJsonContext.Default.BaseCacheValue);
+
+            Assert.IsInstanceOfType(result, typeof(DerivedCacheValue));
+            Assert.AreEqual("derived", result.ID);
+            Assert.AreEqual("legacy", ((DerivedCacheValue)result).Detail);
+        }
+
+        [TestMethod]
+        public void CacheSerialization_PreservesDirectJsonAndReadsEnvelopeShapedDtos()
+        {
+            const string directJson = "{\"Type\":\"invoice\",\"Object\":{\"Id\":1},\"Status\":\"ready\"}";
+            var direct = (IDictionary<string, object>)directJson.DeserializeFromCache();
+            Assert.AreEqual("invoice", direct["Type"]);
+            Assert.AreEqual("ready", direct["Status"]);
+            Assert.IsTrue(direct.ContainsKey("Object"));
+
+            const string twoMembers = "{\"Type\":\"invoice\",\"Object\":{\"Id\":1}}";
+            Assert.IsTrue(((IDictionary<string, object>)twoMembers.DeserializeFromCache()).ContainsKey("Type"));
+
+            var knownTypeWithExtraMember = Newtonsoft.Json.JsonConvert.SerializeObject(new { Type = typeof(string), Object = "value", Status = "ready" });
+            Assert.AreEqual("ready", ((IDictionary<string, object>)knownTypeWithExtraMember.DeserializeFromCache())["Status"]);
+
+            var payload = new EnvelopeShapedValue { Type = "invoice", Object = "payload" };
+            var legacyJson = Newtonsoft.Json.JsonConvert.SerializeObject(new { Type = typeof(EnvelopeShapedValue), Object = payload });
+            var generic = legacyJson.DeserializeFromCache<EnvelopeShapedValue>();
+            var runtime = (EnvelopeShapedValue)legacyJson.DeserializeFromCache(typeof(EnvelopeShapedValue));
+            var generated = legacyJson.DeserializeFromCache(CachePolymorphismJsonContext.Default.EnvelopeShapedValue);
+
+            foreach (var value in new[] { generic, runtime, generated, payload.SerializeToCache().DeserializeFromCache<EnvelopeShapedValue>() })
+            {
+                Assert.AreEqual(payload.Type, value.Type);
+                Assert.AreEqual(payload.Object, value.Object);
+            }
+        }
+
+        [TestMethod]
         public void CacheWrapperTest()
         {
             var testClass = new TestClass()
@@ -305,9 +349,16 @@ namespace Senparc.CO2NET.Tests.Cache
         {
             public string Detail { get; set; }
         }
+
+        public class EnvelopeShapedValue
+        {
+            public string Type { get; set; }
+            public string Object { get; set; }
+        }
     }
 
     [JsonSerializable(typeof(CacheSerializeExtensionTest.BaseCacheValue))]
+    [JsonSerializable(typeof(CacheSerializeExtensionTest.EnvelopeShapedValue))]
     internal sealed partial class CachePolymorphismJsonContext : JsonSerializerContext
     {
     }

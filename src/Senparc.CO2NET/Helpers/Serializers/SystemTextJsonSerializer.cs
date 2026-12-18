@@ -139,6 +139,12 @@ namespace Senparc.CO2NET.Helpers.Serializers
             }
 
             var options = JsonSerializerOptionsFactory.Create();
+            ApplyLegacyNewtonsoftOptions(settings, options);
+            return options;
+        }
+
+        internal static void ApplyLegacyNewtonsoftOptions(object settings, JsonSerializerOptions options)
+        {
             var nullValueHandling = GetPropertyValue(settings, "NullValueHandling")?.ToString();
             var defaultValueHandling = GetPropertyValue(settings, "DefaultValueHandling")?.ToString();
             var referenceLoopHandling = GetPropertyValue(settings, "ReferenceLoopHandling")?.ToString();
@@ -196,8 +202,6 @@ namespace Senparc.CO2NET.Helpers.Serializers
                     }
                 }
             }
-
-            return options;
         }
 
         private static JsonNamingPolicy GetNamingPolicy(Type namingStrategyType)

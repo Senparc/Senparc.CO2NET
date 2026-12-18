@@ -112,6 +112,25 @@ namespace Senparc.CO2NET.Tests.Helpers.Serializers
             Assert.IsInstanceOfType(runtimeResult, typeof(IDictionary<string, object>));
             Assert.IsInstanceOfType(explicitTypeResult, typeof(CompatibilityPayload));
         }
+
+        [TestMethod]
+        public void JsonSetting_AppliesInheritedPoliciesWithSenparcFilters()
+        {
+            var settings = new JsonSetting
+            {
+                NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
+                MissingMemberHandling = Newtonsoft.Json.MissingMemberHandling.Error,
+                ContractResolver = new CamelCasePropertyNamesContractResolver()
+            };
+            var payload = new FilterPayload { IgnoredValue = "IGNORE", NullValue = null, State = PayloadState.Ready };
+            var expected = "{\"state\":\"Ready\"}";
+
+            Assert.AreEqual(expected, SerializerHelper.GetJsonString(payload, settings));
+            Assert.AreEqual(expected, JsonSerializer.Serialize(payload, settings.ToJsonSerializerOptions()));
+            Assert.AreEqual(expected, payload.ToJson(jsonSerializerSettings: new JsonSettingWrap(settings)));
+            AssertJsonException(() => "{\"unknown\":1}".GetObject<FilterPayload>(settings));
+            AssertJsonException(() => JsonSerializer.Deserialize<FilterPayload>("{\"unknown\":1}", settings.ToJsonSerializerOptions()));
+        }
 #endif
 
         [TestMethod]
