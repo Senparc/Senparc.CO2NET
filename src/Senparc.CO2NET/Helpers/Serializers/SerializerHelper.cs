@@ -56,7 +56,9 @@ Detail: https://github.com/Senparc/Senparc.CO2NET/blob/master/LICENSE
 
 
 using Senparc.CO2NET.Helpers.Serializers;
+#if !NET10_0_OR_GREATER
 using Newtonsoft.Json;
+#endif
 using System;
 using System.Globalization;
 using System.IO;
@@ -166,13 +168,16 @@ namespace Senparc.CO2NET.Helpers
         }
 
         /// <summary>
-        /// Legacy CLR-compatible overload that accepts Newtonsoft.Json settings.
+        /// Legacy CLR-compatible overload that accepts Newtonsoft.Json settings on
+        /// .NET Standard assets. The net10.0 asset intentionally omits this overload
+        /// so the Native AOT core has no Newtonsoft.Json dependency.
         /// Deserialization remains implemented by System.Text.Json.
         /// </summary>
         /// <typeparam name="T">Type of deserialized object</typeparam>
         /// <param name="jsonString">JSON string</param>
         /// <param name="settings">Legacy Newtonsoft.Json settings.</param>
         /// <returns></returns>
+#if !NET10_0_OR_GREATER
 #if NET8_0_OR_GREATER
         [RequiresDynamicCode("Runtime JSON metadata may require dynamic code. Use GetObject(JsonTypeInfo<T>, string) for Native AOT.")]
         [RequiresUnreferencedCode("Runtime JSON metadata may be removed by trimming. Use GetObject(JsonTypeInfo<T>, string) for Native AOT.")]
@@ -181,6 +186,7 @@ namespace Senparc.CO2NET.Helpers
         {
             return SystemTextJsonSerializer.Deserialize<T>(jsonString, settings);
         }
+#endif
 
         /// <summary>
         /// Deserialize JSON using source-generated metadata. This overload is Native AOT safe.
@@ -230,12 +236,15 @@ namespace Senparc.CO2NET.Helpers
         }
 
         /// <summary>
-        /// Legacy CLR-compatible overload that accepts Newtonsoft.Json settings.
+        /// Legacy CLR-compatible overload that accepts Newtonsoft.Json settings on
+        /// .NET Standard assets. The net10.0 asset intentionally omits this overload
+        /// so the Native AOT core has no Newtonsoft.Json dependency.
         /// Deserialization remains implemented by System.Text.Json.
         /// </summary>
         /// <param name="jsonString">JSON string</param>
         /// <param name="settings">Legacy Newtonsoft.Json settings.</param>
         /// <returns></returns>
+#if !NET10_0_OR_GREATER
 #if NET8_0_OR_GREATER
         [RequiresDynamicCode("Deserializes without compile-time type metadata; use JsonTypeInfo overloads for Native AOT.")]
         [RequiresUnreferencedCode("Deserializes without compile-time type metadata; use JsonTypeInfo overloads for Native AOT.")]
@@ -244,6 +253,7 @@ namespace Senparc.CO2NET.Helpers
         {
             return SystemTextJsonSerializer.Deserialize(jsonString, settings: settings);
         }
+#endif
 
         /// <summary>
         /// Parse JSON into the official mutable System.Text.Json DOM without runtime type metadata.
@@ -279,13 +289,16 @@ namespace Senparc.CO2NET.Helpers
         }
 
         /// <summary>
-        /// Legacy CLR-compatible overload that accepts Newtonsoft.Json settings.
+        /// Legacy CLR-compatible overload that accepts Newtonsoft.Json settings on
+        /// .NET Standard assets. The net10.0 asset intentionally omits this overload
+        /// so the Native AOT core has no Newtonsoft.Json dependency.
         /// Deserialization remains implemented by System.Text.Json.
         /// </summary>
         /// <param name="jsonString">JSON string</param>
         /// <param name="type">Deserialization type</param>
         /// <param name="settings">Legacy Newtonsoft.Json settings.</param>
         /// <returns></returns>
+#if !NET10_0_OR_GREATER
 #if NET8_0_OR_GREATER
         [RequiresDynamicCode("Runtime JSON metadata may require dynamic code; use GetObject(JsonTypeInfo, string) for Native AOT.")]
         [RequiresUnreferencedCode("Runtime JSON metadata may be removed by trimming; use GetObject(JsonTypeInfo, string) for Native AOT.")]
@@ -294,6 +307,7 @@ namespace Senparc.CO2NET.Helpers
         {
             return SystemTextJsonSerializer.Deserialize(jsonString, type, settings);
         }
+#endif
 
         //        #region Serialize object - byte[]
 

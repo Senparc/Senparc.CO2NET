@@ -170,11 +170,8 @@ namespace Senparc.CO2NET.Cache
                 throw new ArgumentNullException(nameof(jsonTypeInfo));
             }
 
-            if (TryDeserializeLegacyWrapper(value, jsonTypeInfo, out T legacyObject))
-            {
-                return legacyObject;
-            }
-
+            // Native AOT uses the direct JSON format and caller-provided metadata.
+            // Legacy wrapper compatibility remains on the reflection-based overloads.
             return SystemTextJsonSerializer.Deserialize(value, jsonTypeInfo);
         }
 
@@ -253,32 +250,6 @@ namespace Senparc.CO2NET.Cache
             }
 
             return false;
-        }
-
-        private static bool TryDeserializeLegacyWrapper<T>(string value, JsonTypeInfo<T> jsonTypeInfo, out T result)
-        {
-            result = default;
-            if (!TryReadLegacyWrapper(value, typeof(T), out var typeName, out var objectJson))
-            {
-                return false;
-            }
-
-            if (string.Equals(objectJson, "null", StringComparison.Ordinal))
-            {
-                result = default;
-                return true;
-            }
-
-            // A source-generated contract can safely read a wrapper whose stored type is
-            // exactly the requested type. Derived types require their own registered
-            // JsonTypeInfo and are handled by the corresponding caller-provided contract.
-            if (!MatchesTypeName(typeName, typeof(T)))
-            {
-                return false;
-            }
-
-            result = SystemTextJsonSerializer.Deserialize(objectJson, jsonTypeInfo);
-            return true;
         }
 
         private static bool TryReadLegacyWrapper(string value, Type targetType, out string typeName, out string objectJson)

@@ -62,7 +62,9 @@ Detail: https://github.com/Senparc/Senparc.CO2NET/blob/master/LICENSE
 
 ----------------------------------------------------------------*/
 
+#if !NET10_0_OR_GREATER
 using Newtonsoft.Json;
+#endif
 using Senparc.CO2NET.Helpers.Serializers;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -94,13 +96,16 @@ namespace Senparc.CO2NET.Extensions
         }
 
         /// <summary>
-        /// Legacy CLR-compatible overload that accepts Newtonsoft.Json settings.
+        /// Legacy CLR-compatible overload that accepts Newtonsoft.Json settings on
+        /// .NET Standard assets. The net10.0 asset intentionally omits this overload
+        /// so the Native AOT core has no Newtonsoft.Json dependency.
         /// Serialization remains implemented by System.Text.Json.
         /// </summary>
         /// <param name="data">Data</param>
         /// <param name="indented">Whether to use indented format</param>
         /// <param name="jsonSerializerSettings">Legacy Newtonsoft.Json serialization settings.</param>
         /// <returns></returns>
+#if !NET10_0_OR_GREATER
 #if NET8_0_OR_GREATER
         [RequiresDynamicCode("Runtime JSON metadata may require dynamic code. Use the JsonTypeInfo overload for Native AOT.")]
         [RequiresUnreferencedCode("Runtime JSON metadata may be removed by trimming. Use the JsonTypeInfo overload for Native AOT.")]
@@ -109,6 +114,7 @@ namespace Senparc.CO2NET.Extensions
         {
             return SystemTextJsonSerializer.Serialize(data, indented, jsonSerializerSettings);
         }
+#endif
 
         /// <summary>
         /// Convert data to JSON using explicit System.Text.Json options.

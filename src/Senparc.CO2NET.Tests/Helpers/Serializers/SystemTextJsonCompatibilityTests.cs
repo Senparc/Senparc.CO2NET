@@ -16,6 +16,18 @@ namespace Senparc.CO2NET.Tests.Helpers.Serializers
     [TestClass]
     public class SystemTextJsonCompatibilityTests
     {
+#if NET10_0_OR_GREATER
+        [TestMethod]
+        public void Net10CoreAssetDoesNotReferenceNewtonsoftJson()
+        {
+            var references = typeof(ObjectExtensions).Assembly.GetReferencedAssemblies();
+
+            Assert.IsFalse(references.Any(reference =>
+                string.Equals(reference.Name, "Newtonsoft.Json", StringComparison.OrdinalIgnoreCase)));
+            Assert.AreNotEqual("Newtonsoft.Json.JsonSerializerSettings", typeof(JsonSetting).BaseType?.FullName);
+        }
+#endif
+
         [TestMethod]
         public void ToJson_RetainsCommonCallShapes()
         {
@@ -53,6 +65,7 @@ namespace Senparc.CO2NET.Tests.Helpers.Serializers
             Assert.IsTrue(typeof(CacheSerializeExtension).GetMethods().Any(method => method.Name == nameof(CacheSerializeExtension.DeserializeFromCache)));
         }
 
+#if !NET10_0_OR_GREATER
         [TestMethod]
         public void LegacyNewtonsoftClrApiSurfaceRemainsBinaryCompatible()
         {
@@ -99,6 +112,7 @@ namespace Senparc.CO2NET.Tests.Helpers.Serializers
             Assert.IsInstanceOfType(runtimeResult, typeof(IDictionary<string, object>));
             Assert.IsInstanceOfType(explicitTypeResult, typeof(CompatibilityPayload));
         }
+#endif
 
         [TestMethod]
         public void LegacyNewtonsoftSettingsObjectIsAdaptedWithSystemTextJsonBehavior()

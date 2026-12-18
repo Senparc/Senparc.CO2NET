@@ -11,8 +11,8 @@
 			1. Cover legacy settings, attributes, private members, public fields, dynamic dates, and cross-read of old and new cache data.
 			2. Upgrade .NET 8 test runner and pin Newtonsoft as a PrivateAssets test-only dependency.
 			[2026-12-18] v2.0.0 Expand JSON and cache compatibility tests
-			1、Verify legacy cache wrappers, direct JSON, polymorphic caches, and Newtonsoft.Json settings overloads.
-			2、Upgrade the test target to net10.0 and retain .NET 8 compatibility tests against .NET Standard assets.
+			1、Verify legacy cache wrappers, direct JSON, polymorphic caches, and Newtonsoft.Json settings overloads on .NET Standard assets.
+			2、Run the test target on net10.0 while retaining legacy CLR compatibility coverage in the net8.0 test asset.
 			3、Dependency update from Senparc.CO2NET to 5.0.0
 		</PackageReleaseNotes>
 

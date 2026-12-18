@@ -55,9 +55,15 @@ namespace Senparc.CO2NET.Helpers.Serializers
 {
     /// <summary>
     /// Senparc JSON output settings. The type name and constructors are retained for compatibility;
-    /// the historical Newtonsoft.Json settings inheritance is retained while serialization is implemented by <see cref="System.Text.Json"/>.
+    /// the historical Newtonsoft.Json settings inheritance is retained on .NET Standard
+    /// assets while serialization is implemented by <see cref="System.Text.Json"/>.
+    /// The net10.0 asset intentionally has no Newtonsoft.Json base type for Native AOT isolation.
     /// </summary>
+#if NET10_0_OR_GREATER
+    public class JsonSetting
+#else
     public class JsonSetting : Newtonsoft.Json.JsonSerializerSettings
+#endif
     {
         /// <summary>
         /// Whether null properties should be omitted.
