@@ -13,6 +13,9 @@
     Modification Identifier: Senparc - 20260722
     Modification Description: v4.1.0 Extended legacy settings mapping and dynamic date compatibility behavior
 
+    Modification Identifier: Senparc - 20261218
+    Modification Description: v5.0.0 Enabled snake-case and kebab-case naming and unmapped member validation for .NET Standard targets
+
 ----------------------------------------------------------------*/
 
 using System;
@@ -136,6 +139,12 @@ namespace Senparc.CO2NET.Helpers.Serializers
             }
 
             var options = JsonSerializerOptionsFactory.Create();
+            ApplyLegacyNewtonsoftOptions(settings, options);
+            return options;
+        }
+
+        internal static void ApplyLegacyNewtonsoftOptions(object settings, JsonSerializerOptions options)
+        {
             var nullValueHandling = GetPropertyValue(settings, "NullValueHandling")?.ToString();
             var defaultValueHandling = GetPropertyValue(settings, "DefaultValueHandling")?.ToString();
             var referenceLoopHandling = GetPropertyValue(settings, "ReferenceLoopHandling")?.ToString();
@@ -161,12 +170,10 @@ namespace Senparc.CO2NET.Helpers.Serializers
                 options.ReferenceHandler = ReferenceHandler.Preserve;
             }
 
-#if NET8_0_OR_GREATER
             if (string.Equals(missingMemberHandling, "Error", StringComparison.Ordinal))
             {
                 options.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
             }
-#endif
 
             if (GetPropertyValue(settings, "MaxDepth") is int maxDepth && maxDepth > 0)
             {
@@ -195,8 +202,6 @@ namespace Senparc.CO2NET.Helpers.Serializers
                     }
                 }
             }
-
-            return options;
         }
 
         private static JsonNamingPolicy GetNamingPolicy(Type namingStrategyType)
@@ -212,7 +217,6 @@ namespace Senparc.CO2NET.Helpers.Serializers
                 return JsonNamingPolicy.CamelCase;
             }
 
-#if NET8_0_OR_GREATER
             if (fullName.Contains("SnakeCase"))
             {
                 return JsonNamingPolicy.SnakeCaseLower;
@@ -222,8 +226,6 @@ namespace Senparc.CO2NET.Helpers.Serializers
             {
                 return JsonNamingPolicy.KebabCaseLower;
             }
-#endif
-
             return null;
         }
 

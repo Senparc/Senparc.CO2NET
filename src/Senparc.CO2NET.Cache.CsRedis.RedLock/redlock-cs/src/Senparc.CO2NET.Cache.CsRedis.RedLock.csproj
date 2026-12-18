@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net462;netstandard2.0</TargetFrameworks>
-    <Version>2.1.1</Version>
+    <TargetFrameworks>netstandard2.0</TargetFrameworks>
+    <Version>3.0.0</Version>
     <AssemblyName>Senparc.CO2NET.Cache.CsRedis.RedLock</AssemblyName>
     <RootNamespace>Senparc.CO2NET.Cache.CsRedis.RedLock</RootNamespace>
     <GeneratePackageOnBuild Condition=" '$(Configuration)' == 'Release' ">true</GeneratePackageOnBuild>
@@ -13,7 +13,7 @@
       CO2NET open source project:
       https://github.com/Senparc/Senparc.CO2NET
     </Description>
-    <Copyright>Senparc Copyright © 2004~2024</Copyright>
+    <Copyright>Senparc Copyright © 2004~2026</Copyright>
     <PackageTags>Cache,Redis,RedLock,Senparc,盛派,CO2NET</PackageTags>
     <Authors>Jeffrey Su</Authors>
     <Owners>Senparc</Owners>
@@ -26,6 +26,8 @@
     <PackageReleaseNotes>
       v0.1.0
       Genesis
+      [2026-12-18] v3.0.0 Update CsRedis distributed lock target frameworks
+      1、Remove net462 and retain netstandard2.0.
 </PackageReleaseNotes>
     <RepositoryUrl>https://github.com/Senparc/Senparc.CO2NET</RepositoryUrl>
     <Configurations>Debug;Release;Test</Configurations>
@@ -42,10 +44,6 @@
     <DebugType>pdbonly</DebugType>
     <ErrorReport>prompt</ErrorReport>
     <CodeAnalysisRuleSet>MinimumRecommendedRules.ruleset</CodeAnalysisRuleSet>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net462|AnyCPU'">
-    <OutputPath>..\..\..\BuildOutPut\</OutputPath>
-    <DocumentationFile>..\..\..\BuildOutPut\net462\Senparc.CO2NET.Cache.CsRedis.RedLock.xml</DocumentationFile>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|netstandard2.0|AnyCPU'">
     <OutputPath>..\..\..\BuildOutPut\</OutputPath>

@@ -13,10 +13,15 @@
     Modification Identifier: Senparc - 20260722
     Modification Description: v4.1.0 Annotated reflection-based cache methods and strengthened JsonTypeInfo Native AOT guidance
 
+    Modification Identifier: Senparc - 20261218
+    Modification Description: v4.2.1 Restored legacy cache wrapper reads and compatibility with direct JSON and bounded polymorphic caches
+
 ----------------------------------------------------------------*/
 
 using Senparc.CO2NET.Helpers.Serializers;
 using System;
+using System.Reflection;
+using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 #if NET8_0_OR_GREATER
 using System.Diagnostics.CodeAnalysis;
@@ -127,6 +132,11 @@ namespace Senparc.CO2NET.Cache
 #endif
         public static object DeserializeFromCache(this string value, Type type = null)
         {
+            if (TryDeserializeLegacyWrapper(value, type, out var legacyObject))
+            {
+                return legacyObject;
+            }
+
             return SystemTextJsonSerializer.Deserialize(value, type);
         }
 
@@ -142,6 +152,11 @@ namespace Senparc.CO2NET.Cache
 #endif
         public static T DeserializeFromCache<T>(this string value)
         {
+            if (TryDeserializeLegacyWrapper(value, out T legacyObject))
+            {
+                return legacyObject;
+            }
+
             return SystemTextJsonSerializer.Deserialize<T>(value);
         }
 
@@ -150,10 +165,272 @@ namespace Senparc.CO2NET.Cache
         /// </summary>
         public static T DeserializeFromCache<T>(this string value, JsonTypeInfo<T> jsonTypeInfo)
         {
+            if (jsonTypeInfo == null)
+            {
+                throw new ArgumentNullException(nameof(jsonTypeInfo));
+            }
+
+            if (TryReadLegacyWrapper(value, out var typeName, out var objectJson))
+            {
+                if (string.Equals(objectJson, "null", StringComparison.Ordinal) && IsObjectTypeName(typeName))
+                {
+                    return default;
+                }
+
+                if (MatchesTypeName(typeName, jsonTypeInfo.Type))
+                {
+                    return SystemTextJsonSerializer.Deserialize(objectJson, jsonTypeInfo);
+                }
+
+                if (jsonTypeInfo.PolymorphismOptions != null)
+                {
+                    foreach (var derivedType in jsonTypeInfo.PolymorphismOptions.DerivedTypes)
+                    {
+                        if (MatchesTypeName(typeName, derivedType.DerivedType))
+                        {
+                            var derivedInfo = jsonTypeInfo.Options.GetTypeInfo(derivedType.DerivedType);
+                            return (T)SystemTextJsonSerializer.Deserialize(objectJson, derivedInfo);
+                        }
+                    }
+                }
+            }
+
             return SystemTextJsonSerializer.Deserialize(value, jsonTypeInfo);
         }
 
 
         #endregion
+
+        private static bool TryDeserializeLegacyWrapper<T>(string value, out T result)
+        {
+            result = default;
+            if (!TryReadLegacyWrapper(value, out var typeName, out var objectJson))
+            {
+                return false;
+            }
+
+            var storedType = ResolveLoadedType(typeName);
+            if (storedType == null || (typeof(T) != typeof(object) &&
+                !typeof(T).IsAssignableFrom(storedType) &&
+                !(IsObjectTypeName(typeName) && string.Equals(objectJson, "null", StringComparison.Ordinal))))
+            {
+                return false;
+            }
+
+            if (string.Equals(objectJson, "null", StringComparison.Ordinal))
+            {
+                result = default;
+                return true;
+            }
+
+            if (typeof(T) == typeof(object))
+            {
+                result = (T)SystemTextJsonSerializer.Deserialize(objectJson);
+                return true;
+            }
+
+            if (storedType != null && typeof(T).IsAssignableFrom(storedType))
+            {
+                result = (T)SystemTextJsonSerializer.Deserialize(objectJson, storedType);
+                return true;
+            }
+
+            if (MatchesTypeName(typeName, typeof(T)))
+            {
+                result = SystemTextJsonSerializer.Deserialize<T>(objectJson);
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool TryDeserializeLegacyWrapper(string value, Type targetType, out object result)
+        {
+            result = null;
+            if (!TryReadLegacyWrapper(value, out var typeName, out var objectJson))
+            {
+                return false;
+            }
+
+            var storedType = ResolveLoadedType(typeName);
+            if (storedType == null || (targetType != null && targetType != typeof(object) &&
+                !targetType.IsAssignableFrom(storedType) &&
+                !(IsObjectTypeName(typeName) && string.Equals(objectJson, "null", StringComparison.Ordinal))))
+            {
+                return false;
+            }
+
+            if (targetType == null || targetType == typeof(object))
+            {
+                result = string.Equals(objectJson, "null", StringComparison.Ordinal)
+                    ? null
+                    : SystemTextJsonSerializer.Deserialize(objectJson);
+                return true;
+            }
+
+            if (string.Equals(objectJson, "null", StringComparison.Ordinal))
+            {
+                result = null;
+                return true;
+            }
+
+            if (storedType != null && targetType.IsAssignableFrom(storedType))
+            {
+                result = SystemTextJsonSerializer.Deserialize(objectJson, storedType);
+                return true;
+            }
+
+            if (MatchesTypeName(typeName, targetType))
+            {
+                result = SystemTextJsonSerializer.Deserialize(objectJson, targetType);
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool TryReadLegacyWrapper(string value, out string typeName, out string objectJson)
+        {
+            typeName = null;
+            objectJson = null;
+
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return false;
+            }
+
+            JsonDocument document;
+            try
+            {
+                document = JsonDocument.Parse(value, new JsonDocumentOptions
+                {
+                    AllowTrailingCommas = true,
+                    CommentHandling = JsonCommentHandling.Skip
+                });
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
+
+            using (document)
+            {
+                var root = document.RootElement;
+                if (root.ValueKind != JsonValueKind.Object ||
+                    !root.TryGetProperty("Type", out var typeProperty) ||
+                    typeProperty.ValueKind != JsonValueKind.String ||
+                    !root.TryGetProperty("Object", out var objectProperty))
+                {
+                    return false;
+                }
+
+                var memberCount = 0;
+                foreach (var property in root.EnumerateObject())
+                {
+                    if ((property.Name != "Type" && property.Name != "Object") || ++memberCount > 2)
+                    {
+                        return false;
+                    }
+                }
+                if (memberCount != 2)
+                {
+                    return false;
+                }
+
+                typeName = typeProperty.GetString();
+                objectJson = objectProperty.GetRawText();
+                return !string.IsNullOrWhiteSpace(typeName);
+            }
+        }
+
+        private static bool IsObjectTypeName(string typeName)
+        {
+            return MatchesTypeName(typeName, typeof(object));
+        }
+
+        private static bool MatchesTypeName(string typeName, Type expectedType)
+        {
+            if (string.IsNullOrWhiteSpace(typeName) || expectedType == null)
+            {
+                return false;
+            }
+
+            var separator = FindAssemblySeparator(typeName);
+            var fullName = (separator < 0 ? typeName : typeName.Substring(0, separator)).Trim();
+            if (!string.Equals(fullName, expectedType.FullName, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (separator < 0)
+            {
+                return true;
+            }
+
+            var assemblyName = GetSimpleAssemblyName(typeName.Substring(separator + 1));
+            return string.Equals(assemblyName, expectedType.Assembly.GetName().Name, StringComparison.Ordinal);
+        }
+
+        private static Type ResolveLoadedType(string typeName)
+        {
+            if (string.IsNullOrWhiteSpace(typeName))
+            {
+                return null;
+            }
+
+            var separator = FindAssemblySeparator(typeName);
+            var fullName = (separator < 0 ? typeName : typeName.Substring(0, separator)).Trim();
+            var assemblyName = separator < 0 ? null : GetSimpleAssemblyName(typeName.Substring(separator + 1));
+
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (assemblyName != null &&
+                    !string.Equals(assembly.GetName().Name, assemblyName, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var resolvedType = assembly.GetType(fullName, throwOnError: false, ignoreCase: false);
+                if (resolvedType != null)
+                {
+                    return resolvedType;
+                }
+            }
+
+            return null;
+        }
+
+        private static string GetSimpleAssemblyName(string assemblyName)
+        {
+            try
+            {
+                return new AssemblyName(assemblyName.Trim()).Name;
+            }
+            catch (ArgumentException)
+            {
+                return null;
+            }
+        }
+
+        private static int FindAssemblySeparator(string typeName)
+        {
+            var genericDepth = 0;
+            for (var index = 0; index < typeName.Length; index++)
+            {
+                switch (typeName[index])
+                {
+                    case '[':
+                        genericDepth++;
+                        break;
+                    case ']':
+                        genericDepth--;
+                        break;
+                    case ',' when genericDepth == 0:
+                        return index;
+                }
+            }
+
+            return -1;
+        }
     }
 }

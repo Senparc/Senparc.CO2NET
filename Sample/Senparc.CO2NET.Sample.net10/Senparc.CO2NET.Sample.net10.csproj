@@ -2,7 +2,7 @@
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
-		<Version>1.0.2</Version>
+		<Version>2.0.0</Version>
 		<PackageReleaseNotes>
 			[2026-07-21] v1.0.1 Fix net10 sample Chinese comments and upgrade CO2NET dependencies
 			1. Restore Chinese configuration comments in Program.cs that were corrupted by encoding issues.
@@ -10,6 +10,7 @@
 			[2026-07-22] v1.0.2 Align .NET 10 sample with System.Text.Json
 			1、Update page title and replace Newtonsoft.Json settings with ReferenceHandler.IgnoreCycles.
 			2、Dependency update from Senparc.CO2NET to 4.1.0。
+			[2026-12-18] v2.0.0 Dependency update from Senparc.CO2NET to 5.0.0
 		</PackageReleaseNotes>
 		<AssemblyName>Senparc.CO2NET.Sample</AssemblyName>
 	</PropertyGroup>

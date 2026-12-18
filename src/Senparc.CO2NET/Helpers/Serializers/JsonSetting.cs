@@ -33,6 +33,9 @@ Detail: https://github.com/Senparc/Senparc.CO2NET/blob/master/LICENSE
     Modification Identifier: Senparc - 20260722
     Modification Description: v4.1.0 Extended Newtonsoft attributes, public fields, private members, and System.Type AOT compatibility
 
+    Modification Identifier: Senparc - 20261218
+    Modification Description: v4.2.1 Restored the Newtonsoft.Json base class for compatibility with compiled callers
+
 ----------------------------------------------------------------*/
 
 using System;
@@ -52,9 +55,15 @@ namespace Senparc.CO2NET.Helpers.Serializers
 {
     /// <summary>
     /// Senparc JSON output settings. The type name and constructors are retained for compatibility;
-    /// serialization is implemented by <see cref="System.Text.Json"/>.
+    /// the historical Newtonsoft.Json settings inheritance is retained on .NET Standard
+    /// assets while serialization is implemented by <see cref="System.Text.Json"/>.
+    /// The net10.0 asset intentionally has no Newtonsoft.Json base type for Native AOT isolation.
     /// </summary>
+#if NET10_0_OR_GREATER
     public class JsonSetting
+#else
+    public class JsonSetting : Newtonsoft.Json.JsonSerializerSettings
+#endif
     {
         /// <summary>
         /// Whether null properties should be omitted.
@@ -159,7 +168,8 @@ namespace Senparc.CO2NET.Helpers.Serializers
 
     /// <summary>
     /// System.Text.Json contract resolver that preserves Senparc's historical filtering behavior
-    /// and recognizes Newtonsoft attributes on existing DTOs without taking a Newtonsoft dependency.
+    /// and recognizes Newtonsoft attributes on existing DTOs without coupling its contract logic
+    /// to Newtonsoft runtime behavior.
     /// </summary>
     public class JsonContractResolver : IJsonTypeInfoResolver
     {
@@ -510,6 +520,12 @@ namespace Senparc.CO2NET.Helpers.Serializers
             };
 
             options.Converters.Add(new SystemTypeJsonConverter());
+#if !NET10_0_OR_GREATER
+            if (jsonSetting != null)
+            {
+                SystemTextJsonSerializer.ApplyLegacyNewtonsoftOptions(jsonSetting, options);
+            }
+#endif
             return options;
         }
     }
